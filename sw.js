@@ -1,5 +1,5 @@
 // Keeps the app shell on the phone so it opens instantly and offline.
-const CACHE = 'nowness-2026.12.17.13';
+const CACHE = 'nowness-2026.12.18';
 const SHELL = ['./', 'index.html', 'styles.css', 'js/main.js', 'js/db.js', 'js/session.js', 'js/sky.js', 'js/templates.js', 'js/vibes.js', 'js/maker.js', 'js/camera.js', 'js/claude.js', 'js/backup/ui.js', 'js/backup/pack.js', 'js/backup/read.js', 'js/backup/restore.js', 'js/backup/format.js', 'js/backup/zip.js', 'js/vendor/anthropic-sdk.js', 'js/version.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
