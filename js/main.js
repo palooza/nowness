@@ -49,12 +49,17 @@ function paragraphs(items) {
   }
   return ps;
 }
-// Phrases and photos of one card, ordered by recording, then time. A photo comes before words of the same instant.
+// Phrases and photos of one card in the order they came, like a blog post: each by the moment it happened.
+// A phrase or a photo taken while talking is placed by its recording's start plus its offset; a photo taken
+// between talks by when it was taken. A photo comes before words of the same instant.
 function timeline(c, phrases) {
-  const order = Object.fromEntries(c.recordings.map((r, i) => [r.id, i]));
+  const recs = new Map(c.recordings.map((r, i) => [r.id, { at: r.startedAt ?? c.createdAt, i }]));
+  const when = x => x.rec && recs.has(x.rec) ? recs.get(x.rec).at + (x.t || 0) : (x.takenAt ?? c.createdAt);
   const items = phrases.map((w, i) => ({ kind: 'w', i, ...w }));
-  for (const p of c.photos || []) if (p.rec && p.rec in order) items.push({ kind: 'p', ...p });
-  return items.sort((a, b) => (order[a.rec] ?? 1e9) - (order[b.rec] ?? 1e9) || a.t - b.t || (a.kind === b.kind ? 0 : a.kind === 'p' ? -1 : 1));
+  for (const p of c.photos || []) items.push({ kind: 'p', ...p });
+  return items.map((x, n) => ({ x, at: when(x), n }))
+    .sort((a, b) => a.at - b.at || (a.x.kind === b.x.kind ? a.n - b.n : a.x.kind === 'p' ? -1 : 1))
+    .map(o => o.x);
 }
 const shot = (id, cls = 'shot') => `<button class="${cls}" data-photo-id="${esc(id)}" contenteditable="false" aria-label="Photo"><img data-photo="${esc(id)}" alt=""></button>`;
 // Words read from a photo sit under it as a quiet caption: their own layer, not part of what was spoken.
@@ -236,10 +241,6 @@ function render() {
   fitTyped();
   $('marginWrap').hidden = !(marginOpen || c.margin);
   if ($('margin').value !== (c.margin || '')) $('margin').value = c.margin || '';
-  const loose = c.photos.filter(p => !p.rec);
-  $('loose').hidden = !loose.length;
-  $('loose').innerHTML = loose.map(p => shot(p.id, '')).join('');
-  fillPhotos($('loose'));
   renderWords();
   if (!on) { $('live').innerHTML = ''; $('live').dataset.html = ''; }
 
@@ -255,6 +256,11 @@ function render() {
   $('leftBtn').textContent = on ? T.w.rest : fresh ? T.w.photo : T.w.keepGoing;
   $('rightBtn').textContent = on || !fresh ? T.w.photo : T.w.write;
   for (const id of ['leftBtn', 'rightBtn', 'sun', 'hint']) $(id).hidden = shut;
+  // While the card is being built, write sits beside photo, so typing is always one touch away.
+  const canWrite = !shut && !on && !fresh;
+  $('writeBtn').hidden = !canWrite;
+  $('writeBtn').textContent = T.w.write;
+  body.classList.toggle('canwrite', canWrite);
   $('langChip').hidden = shut;   // nothing more is spoken into a sealed card
   $('settleBtn').textContent = shut ? 'close' : T.w.settle;
   $('forgetBtn').textContent = T.w.letGo;
@@ -454,6 +460,7 @@ async function loosePhotos(blobs) {
   for (const b of blobs) card.photos.push(await storePhoto(b));
   await keep();
   render();
+  toEnd(false);   // the new photo is the newest thing on the card: show it
 }
 
 let shown = null;
@@ -512,12 +519,12 @@ async function readPhotos(list) {
 $('readBtn').onclick = () => readPhotos(card.photos.filter(p => !p.seen));
 $('lbRead').onclick = () => { const p = shown; $('lightbox').close(); if (p) readPhotos([p]); };
 
-$('loose').onclick = e => { const b = e.target.closest('[data-photo-id]'); if (b) showPhoto(b.dataset.photoId); };
 
 // ---------- the controls around the light ----------
 const isBlank = () => isEmpty(card) && !writing && !listening;
 $('leftBtn').onclick = () => stopping ? null : listening ? finish() : isBlank() ? photo() : begin();
 $('rightBtn').onclick = () => stopping ? null : isBlank() ? write() : photo();
+$('writeBtn').onclick = () => { if (!stopping && !listening && !db.isSealed(card)) write(); };
 $('settleBtn').onclick = settle;
 // Continue: a new card that points back to this one. It holds only what is new; the earlier card stays as it was.
 $('continueBtn').onclick = () => {
@@ -533,9 +540,14 @@ $('resumeBtn').onclick = async () => {
 };
 
 function write() {
+  if (editing) doneFixing();
   writing = true;
   render();
-  $('typed').focus();
+  const t = $('typed');
+  fitTyped();
+  t.focus();
+  t.setSelectionRange(t.value.length, t.value.length);   // carry on after what is already written
+  t.scrollIntoView({ block: 'nearest' });
 }
 $('marginLink').onclick = () => { marginOpen = true; render(); $('margin').focus(); };
 

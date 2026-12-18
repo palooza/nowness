@@ -17,6 +17,7 @@ export function takePhoto({ listening = false } = {}) {
 
 async function startStream() {
   stopStream();
+  setZoom(1, true);
   stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
   });
@@ -24,6 +25,38 @@ async function startStream() {
   v.srcObject = stream;
   await v.play().catch(() => {});
 }
+
+// ---------- pinch to zoom ----------
+// Two fingers zoom the camera where the phone lets a web page zoom the lens (Chrome on Android).
+// Elsewhere (every browser on iPhone) pinching does nothing: no blurry cropped zoom, and never the page,
+// which would push the shutter off the screen.
+let zoom = 1, lens = null, pinch = null, zoomTimer;
+function lensRange() {
+  const track = stream?.getVideoTracks()[0];
+  const cap = track?.getCapabilities?.().zoom;
+  return cap && cap.max > cap.min ? { track, min: cap.min, max: cap.max } : null;
+}
+function setZoom(z, quiet) {
+  lens = lensRange();
+  const label = $('camZoom');
+  clearTimeout(zoomTimer);
+  if (!lens) { zoom = 1; label.hidden = true; return; }
+  zoom = Math.min(lens.max, Math.max(lens.min, z));
+  lens.track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
+  label.hidden = quiet;
+  label.textContent = zoom.toFixed(1) + '×';
+  if (!quiet) zoomTimer = setTimeout(() => { label.hidden = true; }, 900);
+}
+const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+const cam = $('camera');
+cam.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: spread(e.touches), z: zoom }; }, { passive: true });
+cam.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2 || !pinch) return;
+  e.preventDefault();
+  setZoom(pinch.z * spread(e.touches) / pinch.d);
+}, { passive: false });
+cam.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+for (const g of ['gesturestart', 'gesturechange']) cam.addEventListener(g, e => e.preventDefault(), { passive: false });   // iPhone's own page zoom
 
 function stopStream() {
   stream?.getTracks().forEach(t => t.stop());
@@ -47,7 +80,7 @@ async function capture() {
   flash();
   let blob = null;
   try {
-    // Full-resolution still where the browser offers it (Chrome on Android).
+    // Full-resolution still where the browser offers it (Chrome on Android). It carries the lens zoom.
     if ('ImageCapture' in window) blob = await new ImageCapture(track).takePhoto();
   } catch {}
   if (!blob) {

@@ -35,7 +35,6 @@
       <span id="pos" class="small">0:00</span>
     </div>
     <p id="noSound" class="small" hidden>The sound of this card is not on this phone. Restore the backup that covers its day to hear it.</p>
-    <div id="loose" class="strip" hidden></div>
     <textarea id="typed" class="typed" placeholder="write what is here…" rows="1" hidden></textarea>
     <article id="words" class="words" spellcheck="true"></article>
     <div id="live" class="words live" aria-live="polite"></div>
@@ -56,6 +55,7 @@
     <button id="leftBtn" class="pill">photo</button>
     <button id="sun" class="sun" aria-label="Speak"><span class="core"></span></button>
     <button id="rightBtn" class="pill">write</button>
+    <button id="writeBtn" class="pill" hidden>write</button>
     <p id="hint" class="hint">touch the light</p>
     <div id="ending" class="ending" hidden>
       <button id="forgetBtn" class="pill">delete</button>
@@ -227,6 +227,7 @@
   <video id="viewfinder" playsinline muted autoplay></video>
   <div id="camFlash" class="flash"></div>
   <p id="camNote" class="camnote">still listening. keep talking</p>
+  <p id="camZoom" class="camzoom" hidden></p>
   <div class="cambar">
     <button id="camLibrary" class="link">from photos</button>
     <button id="shutter" class="shutter" aria-label="Take photo"></button>
