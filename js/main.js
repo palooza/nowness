@@ -256,6 +256,11 @@ function render() {
   $('leftBtn').textContent = on ? T.w.rest : fresh ? T.w.photo : T.w.keepGoing;
   $('rightBtn').textContent = on || !fresh ? T.w.photo : T.w.write;
   for (const id of ['leftBtn', 'rightBtn', 'sun', 'hint']) $(id).hidden = shut;
+  // While the card is being built, write sits beside photo, so typing is always one touch away.
+  const canWrite = !shut && !on && !fresh;
+  $('writeBtn').hidden = !canWrite;
+  $('writeBtn').textContent = T.w.write;
+  body.classList.toggle('canwrite', canWrite);
   $('langChip').hidden = shut;   // nothing more is spoken into a sealed card
   $('settleBtn').textContent = shut ? 'close' : T.w.settle;
   $('forgetBtn').textContent = T.w.letGo;
@@ -519,6 +524,7 @@ $('lbRead').onclick = () => { const p = shown; $('lightbox').close(); if (p) rea
 const isBlank = () => isEmpty(card) && !writing && !listening;
 $('leftBtn').onclick = () => stopping ? null : listening ? finish() : isBlank() ? photo() : begin();
 $('rightBtn').onclick = () => stopping ? null : isBlank() ? write() : photo();
+$('writeBtn').onclick = () => { if (!stopping && !listening && !db.isSealed(card)) write(); };
 $('settleBtn').onclick = settle;
 // Continue: a new card that points back to this one. It holds only what is new; the earlier card stays as it was.
 $('continueBtn').onclick = () => {
@@ -534,9 +540,14 @@ $('resumeBtn').onclick = async () => {
 };
 
 function write() {
+  if (editing) doneFixing();
   writing = true;
   render();
-  $('typed').focus();
+  const t = $('typed');
+  fitTyped();
+  t.focus();
+  t.setSelectionRange(t.value.length, t.value.length);   // carry on after what is already written
+  t.scrollIntoView({ block: 'nearest' });
 }
 $('marginLink').onclick = () => { marginOpen = true; render(); $('margin').focus(); };
 

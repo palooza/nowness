@@ -17,6 +17,7 @@ export function takePhoto({ listening = false } = {}) {
 
 async function startStream() {
   stopStream();
+  setZoom(1, true);
   stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
   });
@@ -24,6 +25,40 @@ async function startStream() {
   v.srcObject = stream;
   await v.play().catch(() => {});
 }
+
+// ---------- pinch to zoom ----------
+// Two fingers zoom the camera, not the page (which would push the shutter off the screen).
+// Where the camera itself can zoom (Chrome on Android), the lens zooms; elsewhere the view is cropped,
+// and the photo is cropped the same way.
+let zoom = 1, lens = null, pinch = null, zoomTimer;
+const MAX_CROP = 5;
+function lensRange() {
+  const track = stream?.getVideoTracks()[0];
+  const cap = track?.getCapabilities?.().zoom;
+  return cap && cap.max > cap.min ? { track, min: cap.min, max: cap.max } : null;
+}
+function setZoom(z, quiet) {
+  lens = lensRange();
+  const [min, max] = lens ? [lens.min, lens.max] : [1, MAX_CROP];
+  zoom = Math.min(max, Math.max(min, z));
+  if (lens) { lens.track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {}); $('viewfinder').style.transform = ''; }
+  else $('viewfinder').style.transform = zoom > 1 ? `scale(${zoom})` : '';
+  const label = $('camZoom');
+  clearTimeout(zoomTimer);
+  label.hidden = quiet;
+  label.textContent = zoom.toFixed(1) + '×';
+  if (!quiet) zoomTimer = setTimeout(() => { label.hidden = true; }, 900);
+}
+const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+const cam = $('camera');
+cam.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: spread(e.touches), z: zoom }; }, { passive: true });
+cam.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2 || !pinch) return;
+  e.preventDefault();
+  setZoom(pinch.z * spread(e.touches) / pinch.d);
+}, { passive: false });
+cam.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+for (const g of ['gesturestart', 'gesturechange']) cam.addEventListener(g, e => e.preventDefault(), { passive: false });   // iPhone's own page zoom
 
 function stopStream() {
   stream?.getTracks().forEach(t => t.stop());
@@ -46,15 +81,17 @@ async function capture() {
   $('shutter').disabled = true;
   flash();
   let blob = null;
+  const cropped = !lens && zoom > 1;
   try {
-    // Full-resolution still where the browser offers it (Chrome on Android).
-    if ('ImageCapture' in window) blob = await new ImageCapture(track).takePhoto();
+    // Full-resolution still where the browser offers it (Chrome on Android). It carries the lens zoom.
+    if ('ImageCapture' in window && !cropped) blob = await new ImageCapture(track).takePhoto();
   } catch {}
   if (!blob) {
     const v = $('viewfinder');
     const c = document.createElement('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
+    const w = v.videoWidth / (cropped ? zoom : 1), h = v.videoHeight / (cropped ? zoom : 1);
+    c.width = Math.round(w); c.height = Math.round(h);
+    c.getContext('2d').drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
     blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
   }
   $('shutter').disabled = false;
