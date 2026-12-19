@@ -962,6 +962,25 @@ db.allCards().then(async cs => {
 // Leaving mid-thought: keep what we have.
 addEventListener('pagehide', () => { if (listening) finish(); });
 
+// ---------- home screen and sharing ----------
+// Ask the phone to keep our data even when space runs low (Android grants it to installed apps; iPhone keeps
+// home-screen apps' data, while a Safari tab can be cleared after weeks away).
+if (!/Firefox\//.test(navigator.userAgent)) try { navigator.storage?.persist?.(); } catch {}  // Firefox would ask with a popup
+const onHomeScreen = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const getUrl = new URL('get/', location.href).href;
+$('sumHome').textContent = onHomeScreen ? 'added' : 'not yet';
+$('homeLine').textContent = onHomeScreen
+  ? 'Share the link and others get the same steps for their phone.'
+  : 'On the home screen, Nowness opens like an app and your phone keeps its cards safer than in a browser tab.';
+$('homeBtn').hidden = onHomeScreen;
+$('shareBtn').onclick = async () => {
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Nowness', text: 'Think out loud. Keep the moment as it was.', url: getUrl });
+    await navigator.clipboard.writeText(getUrl);
+    $('shareBtn').textContent = 'link copied';
+  } catch {}
+};
+
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

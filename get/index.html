@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7fb2e5">
+<title>Get Nowness</title>
+<meta name="description" content="Think out loud. Keep the moment as it was.">
+<meta property="og:title" content="Nowness">
+<meta property="og:description" content="Think out loud. Keep the moment as it was.">
+<meta property="og:image" content="../icons/icon-512.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Instrument+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="get.css">
+</head>
+<body>
+<!-- One link to share. It finds out what phone and browser it is on and shows only the way that works there. -->
+<main class="get">
+  <div class="sun" aria-hidden="true"><img src="../icons/icon-192.png" alt=""></div>
+  <h1>Nowness</h1>
+  <p class="line" data-t="line">think out loud · keep the moment as it was</p>
+
+  <!-- Android, in Chrome, Edge, Samsung Internet or Firefox -->
+  <section id="android" class="way" hidden>
+    <button id="installBtn" class="pill strong big" data-t="add">add to home screen</button>
+    <p id="androidHint" class="small" data-t="androidHint">It becomes an app with its own icon, no browser bar.</p>
+    <ol id="androidSteps" class="steps" hidden>
+      <li data-t="a1">Tap the browser menu <b class="key">⋮</b> (or <b class="key">≡</b>) at the top or bottom.</li>
+      <li data-t="a2">Choose <b>Install app</b> or <b>Add to home screen</b>.</li>
+      <li data-t="a3">Tap <b>Install</b>. Nowness is now with your apps.</li>
+    </ol>
+    <p id="androidDone" class="done" hidden data-t="androidDone">Nowness is on your home screen. Open it from there.</p>
+  </section>
+
+  <!-- iPhone and iPad: Apple allows no button, so three short steps -->
+  <section id="ios" class="way" hidden>
+    <ol class="steps">
+      <li><span data-t="i1">Tap Share</span> <svg class="share" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>. <span class="small" data-t="i1b">In Safari it can sit behind the <b class="key">•••</b> button.</span></li>
+      <li data-t="i2">Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li data-t="i3">Keep <b>Open as Web App</b> on, and tap <b>Add</b>.</li>
+    </ol>
+    <p class="small" data-t="iosWhy">Open Nowness from your home screen from then on. There, your phone keeps your cards; in a browser tab it may clear them after a few weeks away.</p>
+  </section>
+
+  <!-- Inside WeChat, Instagram, LINE and other apps' own browsers, nothing can be installed -->
+  <section id="inapp" class="way" hidden>
+    <p class="note" data-t="inapp">You opened this inside another app, which can't add Nowness to your home screen.</p>
+    <p class="small" id="inappHow" data-t="inappHow">Tap <b class="key">•••</b> (top right) and choose Open in browser.</p>
+    <div class="actions">
+      <a id="chromeBtn" class="pill strong" hidden data-t="chrome">open in Chrome</a>
+      <button id="copyBtn" class="pill" data-t="copy">copy link</button>
+    </div>
+  </section>
+
+  <!-- On a computer: hand it to the phone -->
+  <section id="desktop" class="way" hidden>
+    <div id="qr" class="qr" role="img" aria-label="QR code for this page"></div>
+    <p class="small" data-t="scan">Point your phone's camera here to get Nowness on your phone.</p>
+  </section>
+
+  <!-- Opened from the home screen already -->
+  <section id="installed" class="way" hidden>
+    <p class="done" data-t="installed">Nowness is already on this phone.</p>
+  </section>
+
+  <footer class="foot">
+    <p class="small" data-t="foot">No account. Your cards stay on your phone; back them up from settings.</p>
+    <a class="link" href="../" data-t="tryHere">or try it here in the browser</a>
+  </footer>
+</main>
+<script src="../js/vendor/qrcode.js"></script>
+<script src="get.js"></script>
+</body>
+</html>
